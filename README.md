@@ -1,165 +1,228 @@
 # AI Web Summarizer
 
-A full-stack app that takes a webpage URL, scrapes its main text, and uses AI to generate a short summary.
+Paste a link to any webpage. The app reads the page and uses AI to give you a short summary.
 
-**Live demo:** _coming soon_
+**Live app:** https://assignment-1-omega-olive.vercel.app
 
-**Stack:** React + Vite + Tailwind CSS (frontend) · FastAPI + BeautifulSoup (backend) · Groq API with the open-weight `gpt-oss-120b` model (free AI)
+> **Note:** The backend runs on a free server that sleeps when no one uses it.
+> The first summary can take up to 1 minute while it wakes up. After that it is fast.
 
-## How it works
+---
 
-1. The user pastes a URL and clicks **Summarize**. The UI shows a **Loading...** state, which the user can cancel.
-2. The frontend sends `POST /api/summarize` with `{ "url": "..." }` to the FastAPI backend.
-3. The backend checks the URL, downloads the page asynchronously with `httpx`, and extracts the main text with BeautifulSoup + lxml.
-4. The text goes to the free Groq API, which returns a short overview plus key points.
-5. The summary is sent back and shown in a card with the page title, a link to the source and a copy button.
+## What it does
 
-### Details
+1. You paste a link and click **Summarize**.
+2. The page shows **Loading...** while it works.
+3. The backend opens the link and pulls out the main text of the page.
+4. It sends that text to a free AI (Groq), which writes a short summary.
+5. The summary appears on the screen: a short overview and a few key points.
 
-- **Text extraction:** removes scripts, styles, navigation, menus, hidden elements, site headers/footers and Wikipedia-style `[1]` citation marks. It keeps the `<article>` or `<main>` with the most text (including the article's own headline), drops tiny fragments and duplicate lines, detects the page's character encoding, and cuts the text at 12k characters on a line boundary.
-- **Safety:** blocks localhost, private networks and cloud metadata IPs, including when a public URL *redirects* to one (redirects are followed manually and each hop is checked). Downloads are capped at 5 MB with timeouts. The page text is fenced off in the prompt so instructions inside a page can't hijack the AI.
-- **Performance:** fully async backend, a shared connection to Groq, HTML parsing run off the event loop, and a 15-minute in-memory cache so repeating a URL returns instantly.
-- **Polite scraping:** it first identifies itself as a bot (required by sites like Wikipedia) and only retries with a browser User-Agent if the site returns 403.
+---
 
-## Project structure
+## Tools used
 
-```
-backend/
-  main.py          FastAPI app and /api/summarize endpoint
-  scraper.py       URL validation, fetching, and text extraction
-  summarizer.py    Groq API call
-  requirements.txt
-  .env.example     Template for backend/.env (Groq API key)
-  tests/           pytest suite
-frontend/
-  src/App.jsx      UI: input, button, loading state, summary display
-  vite.config.js   Dev server, proxies /api to the backend
-  .env.example     Template for VITE_API_URL (production only)
-render.yaml        Render deployment settings for the backend
-```
+| Part | Tools |
+|---|---|
+| Frontend (what you see) | React, Vite, Tailwind CSS |
+| Backend (the server) | Python, FastAPI |
+| Reading the webpage | httpx, BeautifulSoup |
+| AI | Groq API (free), model `openai/gpt-oss-120b` |
+| Hosting | Vercel (frontend), Render (backend) |
 
-## Run it locally
+---
 
-**You need:** Python 3.11+, Node.js 20+, and a free Groq API key.
-
-### 1. Get a free Groq API key
-Sign up at <https://console.groq.com/keys> (no credit card needed), click **Create API Key**, and copy the key (it starts with `gsk_`).
-
-### 2. Put the key in `backend/.env`
-The `.env` file goes **inside the `backend/` folder**, next to `main.py`:
+## Folders and files
 
 ```
 assignment_1/
 ├── backend/
-│   ├── .env            <- create this file here
-│   ├── .env.example    <- template to copy
-│   └── main.py
-└── frontend/
+│   ├── main.py            The API. Gets the link, returns the summary.
+│   ├── scraper.py         Opens the webpage and pulls out the main text.
+│   ├── summarizer.py      Sends the text to the AI and gets the summary back.
+│   ├── requirements.txt   Python packages to install.
+│   ├── .env.example       Example of the .env file (no real key).
+│   └── tests/             Tests for the backend.
+├── frontend/
+│   ├── src/App.jsx        The web page: input box, button, loading, summary.
+│   └── vite.config.js     Sends /api calls to the backend when running locally.
+├── render.yaml            Settings for hosting the backend on Render.
+└── README.md
 ```
 
-Copy the template and add your key:
+---
+
+## How to run it on your computer
+
+### What you need
+
+- Python 3.11 or newer
+- Node.js 20 or newer
+- A free Groq API key
+
+### Step 1: Get a free Groq API key
+
+1. Go to https://console.groq.com/keys and sign in. No credit card is needed.
+2. Click **Create API Key**.
+3. Copy the key. It starts with `gsk_`.
+
+### Step 2: Create the `.env` file
+
+The `.env` file holds your API key. **It goes inside the `backend` folder**, next to `main.py`:
+
+```
+assignment_1/
+└── backend/
+    ├── .env          <-- create it here
+    ├── .env.example
+    └── main.py
+```
+
+Copy the example file:
 
 ```bash
 cd backend
-copy .env.example .env         # macOS/Linux: cp .env.example .env
+copy .env.example .env        # on Mac/Linux use: cp .env.example .env
 ```
 
-Then open `backend/.env` and set:
+Open `backend/.env` and put in your key:
 
 ```
 GROQ_API_KEY=gsk_your_key_here
 ```
 
-`.env` is listed in `.gitignore`, so the key is never committed.
+Git ignores `.env`, so your key is never uploaded to GitHub.
 
-### 3. Start the backend (terminal 1)
+### Step 3: Start the backend (terminal 1)
+
 ```bash
 cd backend
 python -m venv venv
-venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
+venv\Scripts\activate         # on Mac/Linux use: source venv/bin/activate
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-The API is now at <http://127.0.0.1:8000>. Check <http://127.0.0.1:8000/api/health>; it should return `{"status":"ok"}`.
+To check it works, open http://127.0.0.1:8000/api/health. You should see `{"status":"ok"}`.
 
-### 4. Start the frontend (terminal 2)
+### Step 4: Start the frontend (terminal 2)
+
+Open a second terminal. Keep the first one running.
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>, paste a URL and click **Summarize**. In development, Vite forwards `/api` requests to the backend on port 8000, so the frontend needs no `.env` file locally.
+Now open http://localhost:5173, paste a link and click **Summarize**.
 
-## Deployment
+You do not need a `.env` file in the frontend when running locally.
 
-The backend runs on **Render** and the frontend on **Vercel** (both free tiers).
+---
 
-**Backend (Render):** create a *Web Service* from this repo. `render.yaml` holds the settings:
-- Root directory: `backend`
-- Build command: `pip install -r requirements.txt`
-- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-- Environment variables:
-  - `GROQ_API_KEY`: your key
-  - `CORS_ORIGINS`: the Vercel URL, e.g. `https://your-app.vercel.app`
+## How the API works
 
-**Frontend (Vercel):** import this repo with these settings:
-- Root directory: `frontend`
-- Framework: Vite (detected automatically)
-- Environment variable: `VITE_API_URL`, the Render URL, e.g. `https://your-api.onrender.com`
+There is one main endpoint: `POST /api/summarize`.
 
-The free Render service sleeps when idle, so the first request after a while can take about a minute. The UI shows a note explaining this.
-
-## API
-
-`POST /api/summarize`
+**You send:**
 
 ```json
-// request
 { "url": "https://en.wikipedia.org/wiki/Web_scraping" }
+```
 
-// response 200
+**You get back:**
+
+```json
 {
   "url": "https://en.wikipedia.org/wiki/Web_scraping",
   "title": "Web scraping - Wikipedia",
-  "summary": "Overview...\n\n- point\n- point",
-  "word_count": 1850
+  "summary": "A short overview...\n\n- key point\n- key point",
+  "word_count": 1850,
+  "cached": false
 }
 ```
 
-The response also has `"cached": true` when it came from the cache.
+`cached` is `true` when the same link was summarized in the last 15 minutes. That answer comes back right away, without calling the AI again.
 
-Errors return `{ "detail": "human-readable message" }`:
+**If something goes wrong**, you get a simple message, like:
 
-| Status | When |
+```json
+{ "detail": "Please enter a valid URL, e.g. https://example.com" }
+```
+
+| Code | Meaning |
 |---|---|
-| 400 | Invalid URL, unknown domain, or a private/local address |
-| 415 | The URL isn't a webpage (image, PDF, ...) |
-| 422 | Missing `url` field, or the page has no readable text (JavaScript-only) |
-| 429 | Groq rate limit reached |
-| 500 | Server misconfigured (missing or invalid API key) or an unexpected error |
-| 502 | The website returned an error/blocked us, or the AI service failed |
-| 504 | The website or AI service timed out |
+| 400 | The link is wrong, the site does not exist, or it is a private/local address |
+| 415 | The link is not a webpage (for example, an image or a PDF) |
+| 422 | The page has no text to read (often pages that need JavaScript) |
+| 429 | Too many AI requests. Wait a bit and try again |
+| 500 | Problem on the server (for example, a missing API key) |
+| 502 | The website or the AI service gave an error |
+| 504 | The website or the AI service took too long |
+
+---
+
+## Good things built in
+
+**It reads pages well**
+- It removes menus, ads, headers, footers, scripts and hidden text.
+- It finds the main article on the page.
+- It removes repeated lines and tiny bits like "Share" or "Menu".
+- It handles pages in other languages and character sets.
+
+**It is safe**
+- It will not open private or local addresses (like `localhost`), even if a link redirects there.
+- It only downloads up to 5 MB, and it stops if a site is too slow.
+- Text from the webpage cannot give orders to the AI.
+- The API key stays on the server. It is never sent to the browser.
+
+**It is fast**
+- The backend is async, so it can handle many users at the same time.
+- Repeated links come back instantly from a 15-minute cache.
+- The AI usually answers in 1–2 seconds.
+
+**It is polite to websites**
+- It tells websites it is a bot, as sites like Wikipedia ask.
+
+---
 
 ## Tests
 
 ```bash
 cd backend
 pip install -r requirements-dev.txt
-pytest            # 22 offline tests (websites and Groq are mocked)
-pytest -m live    # real Wikipedia scrape + real Groq summary (needs GROQ_API_KEY)
+pytest            # 22 tests, no internet or API key needed
+pytest -m live    # real tests: a real webpage and the real AI (needs the API key)
 ```
 
-The tests cover:
-- **Text extraction:** noise and citation removal, choosing the main article, deduplication, truncation, JavaScript-only pages, character encoding.
-- **URL validation:** normalizing URLs, rejecting malformed ones, blocking private and local IPs, unknown domains.
-- **Fetching:** retry after 403, 404, non-HTML pages, timeouts, redirects to private IPs.
-- **Groq client:** missing or invalid key, rate limit, request payload.
-- **API endpoint:** success and cache, error status codes, unexpected errors.
+The tests check:
+- reading text from pages
+- checking links
+- downloading pages
+- AI errors
+- API answers
 
-## Notes
+---
 
-- Only plain HTML is scraped. Pages that build their content with JavaScript may return little or no text.
-- Requests to localhost or private IP addresses are blocked.
-- The API key stays on the backend in `.env`, which git ignores.
+## How it is deployed
+
+**Backend on Render**
+- Root folder: `backend`
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Settings (environment variables):
+  - `GROQ_API_KEY`: your Groq key
+  - `CORS_ORIGINS`: the Vercel link (this lets the frontend talk to the backend)
+
+**Frontend on Vercel**
+- Root folder: `frontend`
+- Framework: Vite
+- Setting: `VITE_API_URL`, the Render backend link
+
+---
+
+## Limits
+
+- Pages that load their text with JavaScript may show "Couldn't find readable text."
+- Some websites block bots, and those pages cannot be read.
+- Only the first part of very long pages (about 12,000 characters) is summarized.
