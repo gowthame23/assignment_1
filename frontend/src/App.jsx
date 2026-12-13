@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const API_URL = import.meta.env.VITE_API_URL || "";
+const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const REQUEST_TIMEOUT_MS = 90_000;
+const SLOW_HINT_AFTER_MS = 8_000;
 
 // Split the AI reply into an overview paragraph and bullet points
 function parseSummary(text) {
@@ -43,11 +44,22 @@ function Spinner() {
 }
 
 function LoadingCard() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_HINT_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" role="status">
       <p className="mb-4 flex items-center gap-2 text-sm font-medium text-indigo-600">
         <Spinner /> Loading... scraping the page and generating a summary
       </p>
+      {slow && (
+        <p className="mb-4 text-sm text-slate-500">
+          Taking a while? The free server may be waking up from sleep. The first request can take up to a minute.
+        </p>
+      )}
       <div className="animate-pulse space-y-3" aria-hidden="true">
         <div className="h-4 w-3/4 rounded bg-slate-200" />
         <div className="h-4 w-full rounded bg-slate-200" />

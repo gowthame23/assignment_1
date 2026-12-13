@@ -60,9 +60,12 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="AI Web Summarizer", lifespan=lifespan)
 
+# Comma-separated list of frontend URLs allowed to call this API (set to the Vercel URL in production)
+CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","),
+    allow_origins=[origin.strip().rstrip("/") for origin in CORS_ORIGINS.split(",") if origin.strip()],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
