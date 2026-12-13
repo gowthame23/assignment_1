@@ -2,6 +2,8 @@
 
 A full-stack app that takes a webpage URL, scrapes its main text, and uses AI to generate a short summary.
 
+**Live demo:** _coming soon_
+
 **Stack:** React + Vite + Tailwind CSS (frontend) · FastAPI + BeautifulSoup (backend) · Groq API with the open-weight `gpt-oss-120b` model (free AI)
 
 ## How it works
@@ -27,36 +29,87 @@ backend/
   scraper.py       URL validation, fetching, and text extraction
   summarizer.py    Groq API call
   requirements.txt
-  .env.example
+  .env.example     Template for backend/.env (Groq API key)
+  tests/           pytest suite
 frontend/
   src/App.jsx      UI: input, button, loading state, summary display
   vite.config.js   Dev server, proxies /api to the backend
+  .env.example     Template for VITE_API_URL (production only)
+render.yaml        Render deployment settings for the backend
 ```
 
-## Setup
+## Run it locally
+
+**You need:** Python 3.11+, Node.js 20+, and a free Groq API key.
 
 ### 1. Get a free Groq API key
-Sign up at <https://console.groq.com/keys> (no credit card needed) and create an API key.
+Sign up at <https://console.groq.com/keys> (no credit card needed), click **Create API Key**, and copy the key (it starts with `gsk_`).
 
-### 2. Backend
+### 2. Put the key in `backend/.env`
+The `.env` file goes **inside the `backend/` folder**, next to `main.py`:
+
+```
+assignment_1/
+├── backend/
+│   ├── .env            <- create this file here
+│   ├── .env.example    <- template to copy
+│   └── main.py
+└── frontend/
+```
+
+Copy the template and add your key:
+
+```bash
+cd backend
+copy .env.example .env         # macOS/Linux: cp .env.example .env
+```
+
+Then open `backend/.env` and set:
+
+```
+GROQ_API_KEY=gsk_your_key_here
+```
+
+`.env` is listed in `.gitignore`, so the key is never committed.
+
+### 3. Start the backend (terminal 1)
 ```bash
 cd backend
 python -m venv venv
-venv\Scripts\activate          # Windows  (macOS/Linux: source venv/bin/activate)
+venv\Scripts\activate          # macOS/Linux: source venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env         # macOS/Linux: cp .env.example .env
-# open .env and paste your key into GROQ_API_KEY
 uvicorn main:app --reload --port 8000
 ```
 
-### 3. Frontend (in a second terminal)
+The API is now at <http://127.0.0.1:8000>. Check <http://127.0.0.1:8000/api/health>; it should return `{"status":"ok"}`.
+
+### 4. Start the frontend (terminal 2)
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>.
+Open <http://localhost:5173>, paste a URL and click **Summarize**. In development, Vite forwards `/api` requests to the backend on port 8000, so the frontend needs no `.env` file locally.
+
+## Deployment
+
+The backend runs on **Render** and the frontend on **Vercel** (both free tiers).
+
+**Backend (Render):** create a *Web Service* from this repo. `render.yaml` holds the settings:
+- Root directory: `backend`
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Environment variables:
+  - `GROQ_API_KEY`: your key
+  - `CORS_ORIGINS`: the Vercel URL, e.g. `https://your-app.vercel.app`
+
+**Frontend (Vercel):** import this repo with these settings:
+- Root directory: `frontend`
+- Framework: Vite (detected automatically)
+- Environment variable: `VITE_API_URL`, the Render URL, e.g. `https://your-api.onrender.com`
+
+The free Render service sleeps when idle, so the first request after a while can take about a minute. The UI shows a note explaining this.
 
 ## API
 
